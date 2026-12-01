@@ -1,66 +1,122 @@
+<div align="center">
+
+<img src="docs/images/app-icon.png" width="112" height="112" alt="MouseLock icon" />
+
 # MouseLock
 
-Apple Silicon(macOS 13 이상 및 macOS 26+/27) 환경에서 **리그 오브 레전드(League of Legends)** 같은 창 모드 게임을 플레이할 때 마우스 커서가 게임 창 밖으로 벗어나 포커스를 빼앗기는 현상을 막고, Windows와 동일한 마우스 감도·가속(CursorSense 유사)을 적용하는 네이티브 macOS 유틸리티입니다.
+**Windowed-mode cursor lock and Windows-like mouse feel for macOS gaming.**
 
-MouseLock은 마우스 하드웨어 DPI나 macOS 전역 포인터 설정을 바꾸지 않고 `CGEventTap` 단계에서 입력을 보정·제한합니다.
+**English** · [한국어](README.ko.md)
 
-## 주요 기능
+[![Release](https://img.shields.io/github/v/release/sjinie/mouseLock?style=flat-square&color=38bdf8)](https://github.com/sjinie/mouseLock/releases/latest)
+![Platform](https://img.shields.io/badge/macOS-13%2B%20%2F%2026%2B%20(Apple%20Silicon)-1e293b?style=flat-square)
+![Swift](https://img.shields.io/badge/Swift-5%20%C2%B7%20Zero%20Dependencies-f05138?style=flat-square)
+![Polling](https://img.shields.io/badge/Polling%20Rate-125Hz%20%E2%80%93%208000Hz-0ea5e9?style=flat-square)
 
-### 1000Hz–8000Hz 고폴링 마우스 대응 및 테두리 튐 방지
+[Download Latest Release (DMG)](https://github.com/sjinie/mouseLock/releases/latest) · [Changelog](CHANGELOG.md) · [Signing & Release Guide](docs/RELEASE.md)
 
-- **전용 고우선순위 입력 스레드**: `CGEventTap`을 `.userInteractive` QoS의 전용 스레드와 `CFRunLoop`에서 실행하며, 콜백 안에서 AppKit·SwiftUI·`AXUIElement`·`CGWindowListCopyWindowInfo`를 호출하지 않아 UI 갱신이나 창 목록 조회로 인한 입력 지연을 차단합니다. 창·디스플레이 상태는 불변 `EngineSnapshot`으로 `OSAllocatedUnfairLock`을 통해 전달합니다.
-- **커서 분리 및 갱신 병합(Warp Coalescing)**: 기본 **커서 분리 (권장)** 모드에서는 `CGAssociateMouseAndMouseCursorPosition(false)`로 OS의 자동 커서 이동을 분리한 뒤, 마우스의 실제 폴링레이트(1000Hz–8000Hz)에 맞춰 이벤트 좌표와 이동량을 재작성합니다. `CGWarpMouseCursorPosition` 호출은 설정한 한도(120 / 240 / 360 Hz, 기본 240 Hz)로 병합하고 클릭·스크롤 시 즉시 플러시해 WindowServer 부하와 테두리 튐을 줄입니다. 필요 시 **커서 연결 (호환 모드)**로 전환할 수 있습니다.
-- **폴링레이트 정규화 Windows 11 가속**: **포인터 정확도 향상**을 켜면 `CGEventTimestamp` 기반 패킷 간격(`dt`, 8ms EMA 평활화)을 측정해 125Hz 기준 속도로 정규화한 뒤 Windows 11 5점 곡선(`SmoothMouseXCurve` / `SmoothMouseYCurve`)과 디스플레이 배율을 적용합니다. 고폴링 마우스에서도 125Hz와 같은 가속감을 유지합니다.
-- **실시간 진단 및 타임아웃 복구**: 상단 바 및 **일반 & 진단** 탭에서 실측 **마우스 폴링(Hz)**, **커서 위치 갱신(Hz)**, **탭 타임아웃 복구** 횟수, **경계에서 제한된 입력** 수, **커서 분리** 상태를 확인할 수 있습니다. 시스템 부하로 이벤트 탭이 비활성화되면 즉시 재활성화하며, 2초 이내 3회 이상 타임아웃이 반복되면 서킷 브레이커가 작동해 안전하게 잠금을 일시 정지하고 커서 연결을 복구합니다.
+</div>
 
-### 창 전환 자동 일시 정지 및 자동 재잠금
+---
 
-- **세션 유지형 자동 일시 정지**: 게임 중 `⌘Tab`, Spotlight, Mission Control, 다른 Space 이동, 창 최소화·숨김, 시스템 잠자기가 발생하면 잠금 세션이 사라지지 않고 자동으로 **일시 정지**되어 커서가 즉시 풀립니다. 게임 창으로 돌아오면 별도 조작 없이 다시 잠깁니다.
-- **일시 정지 중 감도 선택**: 다른 앱을 쓰는 동안 **다른 앱에서 보정 끄기**(기본값) 또는 **다른 앱에도 전역 보정 적용** 중 하나를 선택할 수 있습니다.
-- **누르고 있는 동안 잠금 해제**: 게임을 나가지 않고 잠깐 바깥 창이나 메뉴를 조작할 때 설정한 보조 키(`오른쪽 Option` 기본값, `Fn`, `Control + Option`, `사용 안 함`)를 누르고 있는 동안만 **임시 해제**됩니다. 키에서 손을 떼면 즉시 다시 잠깁니다.
+If you play **League of Legends** (or other games) in windowed mode on **macOS 26+**, you have probably had the cursor slip past the window edge mid-fight, click your desktop, and yank focus out of the game. And even when the cursor stays put, macOS pointer scaling never quite feels like Windows.
 
-### 게임 프로필 및 자동 잠금
+MouseLock fixes both without touching your mouse hardware DPI or macOS global pointer settings. It sits quietly in the menu bar, keeps your cursor inside the game window, pauses automatically when you `⌘Tab` out to look up runes, and matches Windows pointer speed and acceleration—even on 1000Hz–8000Hz gaming mice.
 
-- **리그 오브 레전드 기본 프로필**: `League of Legends` 게임 클라이언트(`com.riotgames.LeagueofLegends.GameClient`) 프로필이 기본 등록되어 있습니다. 최소 창 크기(`640 × 480 pt`) 필터가 적용되어 Riot Client 로비나 작은 런처 창에는 반응하지 않고 실제 게임 창이 앞으로 올 때만 자동 잠금됩니다.
-- **프로필 추가 및 개별 설정**: **게임 프로필** 탭에서 **실행 중인 앱 추가** 메뉴나 **앱 파일(.app) 선택**으로 다른 게임을 등록할 수 있습니다. 프로필마다 사용 여부, 자동 잠금, 최소 창 크기, **사용자 지정 감도**를 따로 지정할 수 있습니다.
-- **창 가장자리 여백 프리셋**: 게임 화면 테두리 패닝(Edge Panning)을 유지하면서 macOS 창 크기 조절 테두리나 제목 막대로 커서가 빠지지 않도록 여백 프리셋을 제공합니다.
-  - **없음** (`0 pt`)
-  - **테두리 없음** (`1 pt`)
-  - **작게** (`2 pt`, 기본값)
-  - **제목 막대 포함** (위 `28 pt`, 좌·우·아래 `2 pt`)
-  - **사용자 지정** (위·왼쪽·아래·오른쪽 pt 개별 입력)
+## Screenshots
 
-### 메뉴 막대 상주 및 로그인 시 실행
+> The app UI is currently in Korean. English localization is planned, and the screenshots below show the actual macOS app (`v2.0.0`).
 
-- **방해 최소화**: 기본적으로 메뉴 막대 유틸리티(`.accessory` 정책)로 동작해 `⌘Tab` 목록이나 Dock에 나타나지 않으며, 설정 창이 열려 있을 때만 Dock에 표시됩니다. **일반 & 진단** 탭의 **Dock 아이콘 표시**를 켜면 항상 표시할 수 있습니다.
-- **로그인 시 실행**: `SMAppService` 기반 **로그인 시 실행** 토글과 **로그인 항목 설정 열기** 버튼을 제공합니다.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/screenshot-sensitivity.png" alt="Sensitivity & Acceleration tab" /><br />
+      <sub><b>Sensitivity & Acceleration</b> — DPI ratio, Windows 1–11 steps, Windows 11 EPP curve</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/screenshot-confinement.png" alt="Cursor Confinement tab" /><br />
+      <sub><b>Cursor Confinement</b> — Edge insets, auto-suspend on app switch, Hold-to-Peek, warp rate</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/screenshot-profiles.png" alt="Game Profiles tab" /><br />
+      <sub><b>Game Profiles</b> — Built-in League of Legends GameClient preset & custom app profiles</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/screenshot-diagnostics.png" alt="General & Diagnostics tab" /><br />
+      <sub><b>General & Diagnostics</b> — Launch at Login, Accessibility status, code signing & live Hz</sub>
+    </td>
+  </tr>
+</table>
 
-## 설치 및 시작하기
+## What It Solves
 
-1. **앱 설치**: [빌드](#빌드테스트인증서배포)로 생성한 `build/MouseLock.app` 또는 배포 DMG에서 `MouseLock.app`을 `/Applications`로 옮겨 실행합니다.
-2. **손쉬운 사용 권한 허용**: 최초 실행 시 상단에 안내 배너가 표시됩니다. **권한 설정 열기**를 눌러 **시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용**에서 `MouseLock`을 허용하세요.
-3. **감도 설정**: **감도 & 가속** 탭에서 **현재 마우스 DPI**(기본 `800`), **Windows에서 쓰던 DPI**(기본 `800`), **Windows 포인터 속도**(`1 / 11` ~ `11 / 11`, 기본 `6 / 11`)를 맞춥니다. **포인터 정확도 향상**을 켜면 **Windows 디스플레이 배율**도 함께 설정할 수 있습니다.
-4. **잠금 사용**:
-   - **자동 잠금**: 등록된 게임 프로필 창을 앞으로 가져오면 자동으로 잠깁니다.
-   - **수동 잠금**: **커서 가두기** 탭의 **게임 창 안에 커서 가두기**를 켠 상태에서 게임 창 위에 커서를 두고 `⌃⌥L`을 누릅니다. 단축키가 다른 앱과 겹치면 설정 창 또는 메뉴 막대의 **3초 후 활성화**를 누른 뒤 게임 창으로 이동하세요.
-   - **해제**: `⌃⌥L`을 다시 누르거나 메뉴 막대·설정 창의 **완전히 해제**를 클릭합니다. 커서 가두기를 끄면 `⌃⌥L`로 전체 앱 감도 보정만 켜고 끌 수 있습니다.
+### 1. Alt-Tab / `⌘Tab` without re-locking every time
+Checking OP.GG, runes, or Discord between waves shouldn't kill your lock session. Whenever you switch apps, open Spotlight or Mission Control, change Spaces, or minimize the game, MouseLock immediately releases the cursor and enters **Suspended** mode. The moment you click or `⌘Tab` back into the game, cursor confinement resumes on its own.
 
-## 빌드·테스트·인증서·배포
+Need to grab something outside the game window without even switching apps? Hold **Right Option** (configurable to `Fn` or `⌃⌥`) to temporarily unlock the cursor, then let go to snap right back in.
 
-Apple Silicon Mac에서 Xcode Command Line Tools가 설치되어 있으면 아래 스크립트로 테스트와 빌드를 수행할 수 있습니다.
+### 2. High-polling mice (1000Hz–8000Hz) without edge jitter
+Calling `CGWarpMouseCursorPosition` on every event on the main thread works poorly at 1000Hz+—WindowServer lags behind, warps race with queued HID packets, and the cursor visibly jumps around window borders.
+
+MouseLock runs its `CGEventTap` on a dedicated `.userInteractive` thread with zero AppKit or window-list IPC on the input path. In the default **Decoupled** mode, it disconnects hardware cursor drift via `CGAssociateMouseAndMouseCursorPosition(false)`, processes events at your mouse's full polling rate, coalesces visual warps to 120 / 240 / 360 Hz, and flushes immediately before clicks and scrolls. If you ever prefer coupled cursor handling, a **Coupled (Compat)** fallback is one dropdown away.
+
+### 3. Windows mouse feel on macOS (CursorSense-style)
+Set your mouse's actual DPI, the DPI you used on Windows, and your Windows pointer speed (`1/11`–`11/11`). Turn on **Enhance Pointer Precision** to use the Windows 11 5-point `SmoothMouseXCurve` / `SmoothMouseYCurve` approximation with Windows display scale compensation.
+
+Unlike fixed-tick curve ports that feel sluggish at 1000Hz–8000Hz, MouseLock normalizes packet velocity by `CGEventTimestamp` (`dt` with an 8ms EMA) back to the 125Hz reference tick so flicks accelerate the same way regardless of polling rate. You can also choose whether sensitivity pauses in other apps or stays active across all of macOS.
+
+### 4. Game profiles built around real macOS quirks
+- Ships with a **League of Legends** profile targeting `com.riotgames.LeagueofLegends.GameClient` (minimum `640×480`), so Riot Client and lobby windows don't hijack your cursor while in-match windows auto-lock.
+- Configurable **edge insets** (`0 pt`, `1 pt`, `2 pt`, `28 pt` top for titlebars, or custom) keep in-game camera edge-panning working without accidentally hitting macOS resize borders.
+- Runs as a menu bar utility (`.accessory`) so MouseLock stays out of your Dock and `⌘Tab` switcher while playing.
+
+## Quick Start
+
+1. **Install**: Download `MouseLock-2.0.0-arm64.dmg` from [Releases](https://github.com/sjinie/mouseLock/releases/latest) and drag `MouseLock.app` to **Applications**.
+   > **Gatekeeper note**: Current prebuilt DMGs are signed with a local X.509 code signing certificate (`MouseLock Code Signing`, Hardened Runtime) rather than a paid Apple Developer ID. If macOS warns on first launch, open **System Settings → Privacy & Security → Open Anyway**, or build and sign locally yourself.
+2. **Grant Accessibility**: On first launch, MouseLock opens Settings with a permission banner. Enable `MouseLock` in **System Settings → Privacy & Security → Accessibility**.
+3. **Match your Windows settings**: Enter your actual DPI, target Windows DPI, speed step (`6/11` default), and whether you use Enhance Pointer Precision.
+4. **Play**: Launch a profiled game (like League of Legends) to auto-lock, or focus any game window, put your cursor inside it, and press **`⌃⌥L`**.
+
+## Controls & Shortcuts
+
+| Control | Action |
+| :--- | :--- |
+| **`⌃⌥L`** | Toggle manual lock (or global sensitivity when window lock is turned off) |
+| **Hold `Right Option`** | Temporarily free the cursor without leaving the game (`Fn` / `⌃⌥` / `Off` configurable) |
+| **`⌘Tab` / Spotlight / Mission Control** | Auto-suspend lock while outside the game; auto-resume on return |
+| **Menu bar → 3초 후 활성화** | 3-second delayed activation if `⌃⌥L` conflicts with another app |
+| **Menu bar → 완전히 해제** | End the current lock session completely |
+
+## Building from Source
+
+Requires Apple Silicon (macOS 13+) and Xcode Command Line Tools. Zero external packages.
 
 ```bash
-# 1. 단위 테스트 실행 (Motion, Profiles, Session, Pointer)
+# Run unit tests (motion, 125-8000Hz normalization, state machine, preferences migration)
 ./test.sh
 
-# 2. (최초 1회) 로컬 코드 서명 인증서 발급 — 재빌드 시 손쉬운 사용 권한 유지
+# (Optional, once) Create a local X.509 code signing certificate so Accessibility permissions survive rebuilds
 ./scripts/setup-cert.sh
 
-# 3. 앱 빌드 및 코드 서명 (출력: build/MouseLock.app)
+# Build and sign build/MouseLock.app
 ./build.sh
 
-# 4. 배포용 DMG / ZIP / SHA256SUMS.txt 패키징 (출력: build/release/)
+# Package signed DMG, ZIP, and SHA256SUMS.txt into build/release/
 ./scripts/release.sh
 ```
 
-상용 배포를 위한 Apple Developer ID 서명, 공증(Notarization), 스테이플링 및 GitHub Actions 자동 릴리스 설정은 [docs/RELEASE.md](docs/RELEASE.md)를 참고하세요.
+For local keychain trust setup, Apple `Developer ID Application` signing, `xcrun notarytool` notarization, and GitHub Actions release secrets, see [docs/RELEASE.md](docs/RELEASE.md).
+
+<details>
+<summary><b>Architecture & Design Docs</b></summary>
+
+- [GLOSSARY.md](GLOSSARY.md) — Core terms for the input engine, session states, and distribution pipeline
+- [ADR-0001](docs/adr/0001-high-polling-event-tap-architecture.md) — Dedicated high-polling event-tap thread, warp coalescing, and polling-rate-normalized acceleration
+- [ADR-0002](docs/adr/0002-auto-suspend-session-and-game-profiles.md) — Auto-suspend/auto-resume state machine and game profiles
+- [ADR-0003](docs/adr/0003-signing-packaging-and-distribution.md) — Code signing, Hardened Runtime, notarization, and release packaging
+- [CHANGELOG.md](CHANGELOG.md) — Version history
+
+</details>
