@@ -1,2 +1,9 @@
 /build/
+/dist/
 .DS_Store
+*.p12
+*.key
+*.pem
+*.cer
+*.csr
+*.iconset/

@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleIdentifier</key><string>local.mouselock.pointer</string>
+  <key>CFBundleIdentifier</key><string>com.sjinie.mouselock</string>
   <key>CFBundleName</key><string>MouseLock</string>
+  <key>CFBundleDisplayName</key><string>MouseLock</string>
   <key>CFBundleExecutable</key><string>MouseLock</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0.0</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleShortVersionString</key><string>2.0.0</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSAccessibilityUsageDescription</key><string>게임 창 안에서 마우스 이동과 클릭 위치를 보정합니다.</string>
+  <key>NSHumanReadableCopyright</key><string>Copyright © 2026 MouseLock. All rights reserved.</string>
+  <key>NSAccessibilityUsageDescription</key><string>게임 창 안에서 마우스 커서를 안정적으로 가두고 Windows식 감도 보정을 적용하기 위해 손쉬운 사용 권한이 필요합니다.</string>
 </dict></plist>
